@@ -1,0 +1,24 @@
+{
+  "name": "wedplan-server",
+  "version": "1.0.0",
+  "description": "Backend REST API server for WedPlan — Wedding Planning Platform",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "seed": "node scripts/seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.13.0",
+    "stripe": "^17.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
