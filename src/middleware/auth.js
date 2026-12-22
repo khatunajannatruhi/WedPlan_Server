@@ -20,17 +20,17 @@ function extractToken(req) {
 
 async function verifyJWT(req, res, next) {
   try {
-    const secret = getJwtSecret();
-    if (!secret) {
-      return res.status(500).json({ message: 'Server JWT configuration is missing.' });
-    }
-
     const token = extractToken(req);
     if (!token) {
       return res.status(401).json({
         message: 'Authentication required. Please sign in.',
         code: 'UNAUTHORIZED',
       });
+    }
+
+    const secret = getJwtSecret();
+    if (!secret) {
+      return res.status(500).json({ message: 'Server JWT configuration is missing.' });
     }
 
     let decoded;
