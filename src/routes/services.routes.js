@@ -151,11 +151,18 @@ router.get('/services', async (req, res, next) => {
     const safeLimit = featured === 'true' ? Math.min(12, Math.max(6, parseInt(limit, 10) || 6)) : Math.min(50, Math.max(1, parseInt(limit, 10) || 24));
     const skip = featured === 'true' ? 0 : (safePage - 1) * safeLimit;
 
-    const [docs, total, distinctLocations] = await Promise.all([
+    const [docs, total, locationAgg] = await Promise.all([
       services.find(filter).sort(sortStage).skip(skip).limit(safeLimit).toArray(),
       services.countDocuments(filter),
-      services.distinct('location', { status: SERVICE_STATUS.APPROVED }),
+      services
+        .aggregate([
+          { $match: { status: SERVICE_STATUS.APPROVED } },
+          { $group: { _id: '$location' } },
+          { $sort: { _id: 1 } },
+        ])
+        .toArray(),
     ]);
+    const distinctLocations = locationAgg.map((item) => item._id).filter(Boolean);
 
     const enriched = await attachVendors(users, docs);
 
