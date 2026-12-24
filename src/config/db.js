@@ -1,8 +1,9 @@
 const { MongoClient, ServerApiVersion } = require('mongodb');
 
-let client = null;
-let dbInstance = null;
-let indexesEnsured = false;
+let client = globalThis._wedplanServerClient || null;
+let dbInstance = globalThis._wedplanServerDb || null;
+let connectPromise = globalThis._wedplanServerConnectPromise || null;
+let indexesEnsured = globalThis._wedplanIndexesEnsured || false;
 
 function isConfiguredUri(uri) {
   return Boolean(
@@ -18,6 +19,10 @@ async function connectDB() {
     return dbInstance;
   }
 
+  if (connectPromise) {
+    return connectPromise;
+  }
+
   const uri = process.env.MONGODB_URI;
   if (!isConfiguredUri(uri)) {
     throw new Error(
@@ -27,24 +32,30 @@ async function connectDB() {
 
   const dbName = process.env.MONGODB_DB_NAME || 'wedplan';
 
-  if (!client) {
-    client = new MongoClient(uri, {
-      serverApi: {
-        version: ServerApiVersion.v1,
-        strict: false,
-        deprecationErrors: true,
-      },
-      serverSelectionTimeoutMS: 8000,
-    });
-  }
+  connectPromise = (async () => {
+    if (!client) {
+      client = new MongoClient(uri, {
+        serverApi: {
+          version: ServerApiVersion.v1,
+          strict: false,
+          deprecationErrors: true,
+        },
+        serverSelectionTimeoutMS: 10000,
+        connectTimeoutMS: 10000,
+        maxPoolSize: 10,
+      });
+      globalThis._wedplanServerClient = client;
+    }
 
-  await client.connect();
-  dbInstance = client.db(dbName);
+    await client.connect();
+    dbInstance = client.db(dbName);
+    globalThis._wedplanServerDb = dbInstance;
 
-  if (!indexesEnsured) {
-    indexesEnsured = true;
-    try {
-      await Promise.all([
+    if (!indexesEnsured) {
+      indexesEnsured = true;
+      globalThis._wedplanIndexesEnsured = true;
+      // Create indexes in background so cold starts respond faster
+      Promise.all([
         dbInstance.collection('services').createIndex({ status: 1, category: 1, createdAt: -1 }),
         dbInstance.collection('services').createIndex({ vendorId: 1 }),
         dbInstance.collection('bookings').createIndex({ customerId: 1, createdAt: -1 }),
@@ -52,13 +63,20 @@ async function connectDB() {
         dbInstance.collection('bookings').createIndex({ serviceId: 1, eventDate: 1 }),
         dbInstance.collection('transactions').createIndex({ vendorId: 1, createdAt: -1 }),
         dbInstance.collection('transactions').createIndex({ stripeSessionId: 1 }, { unique: true, sparse: true }),
-      ]);
-    } catch (err) {
-      console.warn('Index setup notice:', err.message);
+      ]).catch((err) => {
+        console.warn('Index setup notice:', err.message);
+      });
     }
-  }
 
-  return dbInstance;
+    return dbInstance;
+  })().catch((err) => {
+    connectPromise = null;
+    globalThis._wedplanServerConnectPromise = null;
+    throw err;
+  });
+
+  globalThis._wedplanServerConnectPromise = connectPromise;
+  return connectPromise;
 }
 
 function getCollections(db) {

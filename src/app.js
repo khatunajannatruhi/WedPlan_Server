@@ -48,7 +48,6 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Session-Token', 'Stripe-Signature'],
   })
 );
-app.options('*', cors());
 
 // ============ Stripe Webhook (RAW BODY BEFORE express.json) ============
 app.post(

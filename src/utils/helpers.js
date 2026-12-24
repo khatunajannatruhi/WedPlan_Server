@@ -85,11 +85,11 @@ function normalizeUrlList(images) {
 async function findUserByAnyId(usersCol, id) {
   if (!id) return null;
   const strId = toIdString(id);
-  const queries = [{ _id: strId }, { id: strId }];
   if (isValidObjectId(strId)) {
-    queries.unshift({ _id: new ObjectId(strId) });
+    const byObjId = await usersCol.findOne({ _id: new ObjectId(strId) });
+    if (byObjId) return byObjId;
   }
-  return usersCol.findOne({ $or: queries });
+  return usersCol.findOne({ $or: [{ _id: strId }, { id: strId }] });
 }
 
 module.exports = {
