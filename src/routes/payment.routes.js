@@ -121,13 +121,21 @@ async function stripeWebhookHandler(req, res) {
             $set: {
               subscriptionPlan: 'free',
               subscriptionExpiresAt: null,
+              stripeSubscriptionId: null,
               updatedAt: new Date(),
             },
           }
         );
+        // Preserve historical paid transaction status while recording cancellation metadata
         await transactions.updateMany(
           { stripeSubscriptionId: subId },
-          { $set: { status: TRANSACTION_STATUS.CANCELLED, updatedAt: new Date() } }
+          {
+            $set: {
+              subscriptionCancelled: true,
+              cancelledAt: new Date(),
+              updatedAt: new Date(),
+            },
+          }
         );
         break;
       }
@@ -278,6 +286,69 @@ router.get('/payments/my-transactions', verifyJWT, verifyRole('vendor'), async (
     return next(err);
   }
 });
+
+// Vendor only: Cancel active Premium subscription and downgrade to Free plan
+router.post(
+  '/payments/cancel-subscription',
+  verifyJWT,
+  verifyRole('vendor'),
+  async (req, res, next) => {
+    try {
+      const db = await connectDB();
+      const { users, transactions } = getCollections(db);
+
+      const current = await users.findOne(buildIdQuery(req.user.id));
+      if (!current || current.subscriptionPlan !== 'premium') {
+        return res.status(400).json({
+          message: 'You do not have an active Premium subscription to cancel.',
+          code: 'NO_ACTIVE_SUBSCRIPTION',
+        });
+      }
+
+      const stripeSubId = current.stripeSubscriptionId;
+      if (stripeSubId) {
+        const stripe = getStripe();
+        if (stripe) {
+          try {
+            await stripe.subscriptions.cancel(String(stripeSubId));
+          } catch (err) {
+            // Gracefully handle already-cancelled or deleted subscriptions in Stripe
+            if (err?.code !== 'resource_missing') {
+              console.warn('Stripe subscription cancel notice:', err.message);
+            }
+          }
+        }
+        await transactions.updateMany(
+          { vendorId: req.user.id, stripeSubscriptionId: String(stripeSubId) },
+          {
+            $set: {
+              subscriptionCancelled: true,
+              cancelledAt: new Date(),
+              updatedAt: new Date(),
+            },
+          }
+        );
+      }
+
+      await users.updateOne(buildIdQuery(req.user.id), {
+        $set: {
+          subscriptionPlan: 'free',
+          subscriptionExpiresAt: null,
+          stripeSubscriptionId: null,
+          updatedAt: new Date(),
+        },
+      });
+
+      return res.json({
+        message: 'Premium subscription cancelled. Your account has been moved to the Free plan.',
+        subscriptionPlan: 'free',
+        subscriptionExpiresAt: null,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
 
 module.exports = router;
 module.exports.stripeWebhookHandler = stripeWebhookHandler;

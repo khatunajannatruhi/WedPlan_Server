@@ -28,8 +28,8 @@ const SAMPLE_VENDORS = [
     image: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=400',
     location: 'Dhaka',
     bio: 'Fine-art editorial wedding photographers capturing timeless love stories across South Asia.',
-    subscriptionPlan: 'premium',
-    subscriptionExpiresAt: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
+    subscriptionPlan: 'free',
+    subscriptionExpiresAt: null,
   },
   {
     name: 'Tariq Rahman',
@@ -39,8 +39,8 @@ const SAMPLE_VENDORS = [
     image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400',
     location: 'Sylhet',
     bio: 'Heritage estates, lush garden pavilions, and candlelit glasshouse venues for grand celebrations.',
-    subscriptionPlan: 'premium',
-    subscriptionExpiresAt: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
+    subscriptionPlan: 'free',
+    subscriptionExpiresAt: null,
   },
   {
     name: 'Nadia Karim',
@@ -61,8 +61,8 @@ const SAMPLE_VENDORS = [
     image: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=400',
     location: 'Dhaka',
     bio: 'Royal multi-course wedding banquets blending traditional heritage flavors with modern plating.',
-    subscriptionPlan: 'premium',
-    subscriptionExpiresAt: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
+    subscriptionPlan: 'free',
+    subscriptionExpiresAt: null,
   },
   {
     name: 'Zara Chowdhury',
