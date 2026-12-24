@@ -27,7 +27,7 @@ Backend REST API for **WedPlan**, a full-stack role-based wedding planning platf
 
 - **Server Repository**: https://github.com/khatunajannatruhi/WedPlan_Server
 - **Client Repository**: https://github.com/khatunajannatruhi/WedPlan_Client
-- **Live Website Link**: https://wed-plan-client-2wnu.vercel.app
+- **Live Website Link**: https://wed-plan-client-virid.vercel.app
 - **Live API Base URL**: https://wed-plan-server-lemon.vercel.app
 
 ## Installation & Local Development
